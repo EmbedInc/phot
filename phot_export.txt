@@ -1,5 +1,5 @@
                            Program PHOT_EXPORT
-                             30 December 2016
+                               3 June 2026
 
 phot_export [options]
 
@@ -26,6 +26,15 @@ The command line options are:
 
     Blank lines and lines with the first printable character being "*" are
     ignored.
+
+  -DESC description
+
+    Provides a short description for the collection of pictures.  This
+    description will be written to the master index HTML file for the
+    collection.
+
+    If the description string includes blanks or special characters, it
+    must be enclosed in quotes.
 
   -NORIG
 

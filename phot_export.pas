@@ -29,6 +29,8 @@ var
     %include '(cog)lib/string80.ins.pas';
   suffrd:                              {list of readable image file name suffixes}
     %include '(cog)lib/string80.ins.pas';
+  desc:                                {description string from command line}
+    %include '(cog)lib/string8192.ins.pas';
   conn: file_conn_t;                   {connection to pictures list input file}
   ilist: string_list_t;                {list of image names from input file}
   p: string_index_t;                   {string parse index}
@@ -193,6 +195,7 @@ begin
   wflags := wflags - [phot_htmpic_n1024_k]; {create separate HTML file for 1024 size}
   wflags := wflags + [phot_htmpic_index_k]; {link up to "index" instead of "film"}
   wflags := wflags + [phot_htmpic_noby_k]; {don't write "Created by" information}
+  desc.len := 0;                       {init to no description provided}
 {
 *   Back here each new command line option.
 }
@@ -206,7 +209,7 @@ next_opt:
     end;
   string_upcase (opt);                 {make upper case for matching list}
   string_tkpick80 (opt,                {pick command line option name from list}
-    '-NORIG -BY',
+    '-NORIG -BY -DESC',
     pick);                             {number of keyword picked from list}
   case pick of                         {do routine for specific option}
 {
@@ -220,6 +223,12 @@ next_opt:
 }
 2: begin
   wflags := wflags - [phot_htmpic_noby_k]; {allow "Created by" to be written}
+  end;
+{
+*   -DESC description
+}
+3: begin
+  string_cmline_token (desc, stat);
   end;
 {
 *   Unrecognized command line option.
@@ -295,42 +304,38 @@ done_opts:                             {done with all the command line options}
     end;
   file_create_dir (string_v('html'), [], stat);
   sys_error_abort (stat, '', '', nil, 0);
+
+  file_copy (                          {copy style sheet into HTML directory}
+    string_v('(cog)progs/phot/phot.css'(0)), {source}
+    string_v('html/phot.css'(0)),      {destination}
+    [file_copy_replace_k],             {OK to overwrite existing file}
+    stat);
+  sys_error_abort (stat, '', '', nil, 0);
 {
 *   Create and initialize the INDEX.HTM file in the top level directory.
 }
+  pdoc_init (util_top_mem_context, pdoc); {make temporary empty PDOC structure}
+
   htm_open_write_name (hind, string_v('index.htm'), stat); {create top level index file}
   sys_error_abort (stat, '', '', nil, 0);
 
-  htm_write_str (hind, '<html>'(0), stat);
-  sys_error_abort (stat, '', '', nil, 0);
-  htm_write_newline (hind, stat);
+  phot_whtm_index_head (hind, pdoc, stat); {write header}
   sys_error_abort (stat, '', '', nil, 0);
 
-  htm_write_str (hind, '<head>'(0), stat);
-  sys_error_abort (stat, '', '', nil, 0);
-  htm_write_indent (hind);
-  htm_write_newline (hind, stat);
-  sys_error_abort (stat, '', '', nil, 0);
-  htm_write_str (hind, '</head>'(0), stat);
-  sys_error_abort (stat, '', '', nil, 0);
-  htm_write_undent (hind);
-  htm_write_newline (hind, stat);
-  sys_error_abort (stat, '', '', nil, 0);
+  if desc.len > 0 then begin           {description is available ?}
+    htm_write_str (hind, '<p>'(0), stat);
+    sys_error_abort (stat, '', '', nil, 0);
+    htm_write_indent (hind);
+    htm_write_vstr (hind, desc, stat);
+    sys_error_abort (stat, '', '', nil, 0);
+    htm_write_str (hind, '</p>'(0), stat);
+    sys_error_abort (stat, '', '', nil, 0);
+    htm_write_undent (hind);
+    htm_write_bline (hind, stat);
+    sys_error_abort (stat, '', '', nil, 0);
+    end;
 
-  htm_write_str (hind, '<body bgcolor='(0), stat);
-  if sys_error(stat) then return;
-  htm_write_color_gray (hind, phot_col_back, stat);
-  if sys_error(stat) then return;
-  htm_write_nopad (hind);
-  htm_write_str (hind, '><font color='(0), stat);
-  if sys_error(stat) then return;
-  htm_write_color_gray (hind, phot_col_text, stat);
-  if sys_error(stat) then return;
-  htm_write_nopad (hind);
-  htm_write_str (hind, '>'(0), stat);
-  if sys_error(stat) then return;
-  htm_write_newline (hind, stat);
-  sys_error_abort (stat, '', '', nil, 0);
+  pdoc_release (pdoc);                 {delete temporary empty PDOC structure}
 {
 *   Loop thru each image in the list.
 }
@@ -350,7 +355,7 @@ done_opts:                             {done with all the command line options}
 
     util_mem_context_get (             {create private memory context for this image}
       util_top_mem_context, mem_p);
-    pdoc_init (mem_p^, pdoc);          {init PDOC structure}
+    pdoc_init (mem_p^, pdoc);          {init PDOC structure for this image}
 {
 *   Determine the film and frame names of this image and save them in FILM,
 *   LFILM, and FRAME.
@@ -406,39 +411,15 @@ found_dash:                            {p is index into NAME of "-" character}
 {
 *   Write the index file entry for this image.
 }
-  htm_write_str (hind, '<a'(0), stat);
+  string_vstring (fnam, '200/'(0), -1); {build name of thumbnail image file}
+  string_append (fnam, name);
+  string_appends (fnam, '.jpg'(0));
+
+  phot_whtm_index_pic (                {write section for this picture to index file}
+    hind,                              {state for writing to index file}
+    fnam,                              {thumbnail image file name}
+    stat);
   sys_error_abort (stat, '', '', nil, 0);
-  htm_write_indent (hind);
-  htm_write_str (hind, 'href='(0), stat);
-  sys_error_abort (stat, '', '', nil, 0);
-  htm_write_nopad (hind);
-  s.len := 0;
-  string_appends (s, 'html/'(0));
-  string_append (s, name);
-  string_appends (s, '.htm'(0));
-  htm_write_vstr (hind, s, stat);
-  sys_error_abort (stat, '', '', nil, 0);
-  htm_write_nopad (hind);
-  htm_write_str (hind, '>'(0), stat);
-  sys_error_abort (stat, '', '', nil, 0);
-  htm_write_nopad (hind);
-  htm_write_str (hind, '<img src='(0), stat);
-  sys_error_abort (stat, '', '', nil, 0);
-  htm_write_nopad (hind);
-  s.len := 0;
-  string_appends (s, '200/'(0));
-  string_append (s, name);
-  string_appends (s, '.jpg'(0));
-  htm_write_vstr (hind, s, stat);
-  sys_error_abort (stat, '', '', nil, 0);
-  htm_write_str (hind, 'border=0 vspace=5 align=top></a>'(0), stat);
-  sys_error_abort (stat, '', '', nil, 0);
-  htm_write_nopad (hind);
-  htm_write_vstr (hind, name, stat);
-  sys_error_abort (stat, '', '', nil, 0);
-  htm_write_newline (hind, stat);
-  sys_error_abort (stat, '', '', nil, 0);
-  htm_write_undent (hind);
 {
 *   Copy the various versions of this image into the release directory.  The sizes
 *   used are 200, 600, 1024, orig, and deriv.
