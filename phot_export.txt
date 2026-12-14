@@ -1,5 +1,5 @@
                            Program PHOT_EXPORT
-                               3 June 2026
+                            15 December 2026
 
 phot_export [options]
 
@@ -19,7 +19,7 @@ The command line options are:
     within that film.  For example "cn119-04" indicates frame 04 within
     film CN119.
 
-    All pictures for the film are assumed to be in a subdirector of the
+    All pictures for the film are assumed to be in a subdirectory of the
     film name within the /IMG directory.  If the list file name ends in
     ".txt", then FILENAME may be only the generic file name (without the
     ".txt").

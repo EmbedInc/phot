@@ -54,6 +54,7 @@ type
     dir: string_treename_t;            {start directory for relative file names}
     end;
 
+  pdoc_in_p_t = ^pdoc_in_t;
   pdoc_in_t = record                   {low level reading input stream state}
     mem_p: util_mem_context_p_t;       {context for all dynamic memory referenced here}
     file_p: pdoc_infile_p_t;           {pointer to current input file data}
@@ -64,7 +65,6 @@ type
     lful: boolean;                     {TRUE if LINE contains a yet unused line}
     cmd: boolean;                      {LINE contains a command}
     end;
-  pdoc_in_p_t = ^pdoc_in_t;
 
   pdoc_lines_p_t = ^pdoc_lines_t;
   pdoc_lines_t = record                {multiple text lines with any formatting}
@@ -74,6 +74,7 @@ type
     line_p: string_var_p_t;            {pointer to the text for this line}
     end;
 
+  pdoc_person_p_t = ^pdoc_person_t;
   pdoc_person_t = record               {info about one person}
     name_p: string_var_p_t;            {pnt to PDOC quick reference name, case-sensitive}
     fname_p: string_var_p_t;           {pnt to full name string}
@@ -84,7 +85,6 @@ type
     ref: boolean;                      {this person is referenced from other data}
     wr: boolean;                       {TRUE if person definition written to output}
     end;
-  pdoc_person_p_t = ^pdoc_person_t;
 
   pdoc_perent_p_t = ^pdoc_perent_t;
   pdoc_perent_t = record               {linked list entry for one person}
@@ -100,19 +100,19 @@ type
     nextid: sys_int_machine_t;         {1-N ID to assign to next person}
     end;
 
+  pdoc_gcoor_p_t = ^pdoc_gcoor_t;
   pdoc_gcoor_t = record                {info about one geographic coordinate}
     lat: double;                       {latitude in degrees north of the equator}
     lon: double;                       {longitude in degrees west of Greenwich}
-    rad: real;                         {err tolerance from exact coordinate, meters}
+    rad: real;                         {error radius from exact lat/lon, meters}
     end;
-  pdoc_gcoor_p_t = ^pdoc_gcoor_t;
 
+  pdoc_cmd_p_t = ^pdoc_cmd_t;
   pdoc_cmd_t = record                  {info about one "escape" command}
     org: string_var80_t;               {organization name, always lower case}
     cmd: string_var32_t;               {command name within org, first char upper case}
     lines_p: pdoc_lines_p_t;           {pointer to command parameter lines}
     end;
-  pdoc_cmd_p_t = ^pdoc_cmd_t;
 
   pdoc_cmdent_p_t = ^pdoc_cmdent_t;
   pdoc_cmdent_t = record               {linked list entry for one "escape" command}
@@ -121,11 +121,11 @@ type
     ent_p: pdoc_cmd_p_t;               {points to info for this escape command}
     end;
 
+  pdoc_timerange_p_t = ^pdoc_timerange_t;
   pdoc_timerange_t = record            {range of time}
     time1: sys_clock_t;                {earliest time of range}
     time2: sys_clock_t;                {latest time of range}
     end;
-  pdoc_timerange_p_t = ^pdoc_timerange_t;
 
   pdoc_strent_p_t = ^pdoc_strent_t;
   pdoc_strent_t = record               {one string in sequential list of strings}
@@ -137,9 +137,12 @@ type
   pdoc_field_k = (                     {list of fields can't tell if present by value}
     pdoc_field_time_k,                 {time set, TIME_P NIL for specifically unknown}
     pdoc_field_tz_k,                   {time zone hours offset}
-    pdoc_field_alt_k);                 {altitude}
+    pdoc_field_alt_k,                  {altitude}
+    pdoc_field_coorof_k,               {subj coor set, GCOOR_OF_P NIL for deliberately unset}
+    pdoc_field_coorfr_k);              {from set, GCOOR_FROM_P NIL for deliberately unset}
   pdoc_field_k_t = set of pdoc_field_k;
 
+  pdoc_pic_p_t = ^pdoc_pic_t;
   pdoc_pic_t = record                  {info about one picture}
     name_p: string_var_p_t;            {pnt to name of this picture, within film if any}
     namespace_p: string_var_p_t;       {pnt to film name space name string}
@@ -173,7 +176,6 @@ type
     user_p: string_var_p_t;            {pnt to user name on host system originated by}
     fields: pdoc_field_k_t;            {indicates which fields without illegal values are set}
     end;
-  pdoc_pic_p_t = ^pdoc_pic_t;
 
   pdoc_picent_p_t = ^pdoc_picent_t;
   pdoc_picent_t = record               {chain entry for one picture in list}
@@ -189,12 +191,12 @@ type
     lastpic_p: pdoc_picent_p_t;        {points to last entry in list of pictures}
     end;
 
+  pdoc_out_p_t = ^pdoc_out_t;
   pdoc_out_t = record                  {low level state for writing PDOC out stream}
     conn_p: file_conn_p_t;             {pnt to raw output stream connection}
     buf: string_var8192_t;             {one line output buffer}
     fmt: pdoc_format_k_t;              {format of the current line in BUF}
     end;
-  pdoc_out_p_t = ^pdoc_out_t;
 
   pdoc_wflag_k_t = (                   {flags to modify writing of picture data}
     pdoc_wflag_all_k);                 {write all field vals, not just modified ones}

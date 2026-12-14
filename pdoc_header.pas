@@ -71,7 +71,8 @@ begin
 
   if                                   {get header lat/lon picture taken from ?}
       (pic.gcoor_from_p = nil) and
-      (imghead_latlon_k in head.fieldset)
+      (imghead_latlon_k in head.fieldset) and
+      (not (pdoc_field_coorfr_k in pic.fields))
       then begin
     util_mem_grab (sizeof(pic.gcoor_from_p^), mem, false, pic.gcoor_from_p); {alloc mem}
     pic.gcoor_from_p^.lat := head.lat; {get degrees north}

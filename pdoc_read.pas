@@ -96,6 +96,7 @@ begin
       command ('host');                {33}
       command ('user');                {34}
       command ('personData');          {35}
+      command ('nolatlon');            {36}
 
       cmds_set := true;                {CMDS is now all set}
       end;
@@ -429,6 +430,16 @@ loop_command:
 19: begin                              {latlon}
   pdoc_get_gcoorp (in, pdoc.mem_p^, pic.gcoor_of_p, stat);
   pic.gcoor_from_p := pic.gcoor_of_p;
+  if pic.gcoor_of_p = nil
+    then begin
+      pic.fields := pic.fields - [pdoc_field_coorof_k];
+      pic.fields := pic.fields - [pdoc_field_coorfr_k];
+      end
+    else begin
+      pic.fields := pic.fields + [pdoc_field_coorof_k];
+      pic.fields := pic.fields + [pdoc_field_coorfr_k];
+      end
+    ;
   end;
 {
 ********************
@@ -437,6 +448,14 @@ loop_command:
 }
 20: begin                              {latlonOf}
   pdoc_get_gcoorp (in, pdoc.mem_p^, pic.gcoor_of_p, stat);
+  if pic.gcoor_of_p = nil
+    then begin
+      pic.fields := pic.fields - [pdoc_field_coorof_k];
+      end
+    else begin
+      pic.fields := pic.fields + [pdoc_field_coorof_k];
+      end
+    ;
   end;
 {
 ********************
@@ -445,6 +464,14 @@ loop_command:
 }
 21: begin                              {latlonFrom}
   pdoc_get_gcoorp (in, pdoc.mem_p^, pic.gcoor_from_p, stat);
+  if pic.gcoor_from_p = nil
+    then begin
+      pic.fields := pic.fields - [pdoc_field_coorfr_k];
+      end
+    else begin
+      pic.fields := pic.fields + [pdoc_field_coorfr_k];
+      end
+    ;
   end;
 {
 ********************
@@ -583,6 +610,17 @@ loop_command:
 }
 35: begin                              {personData}
   pdoc_get_personData (in, pdoc.mem_p^, pdoc.people_p, stat);
+  end;
+{
+********************
+*
+*   Command nolatlon
+}
+36: begin
+  pic.gcoor_of_p := nil;               {no coordinates of the subject}
+  pic.gcoor_from_p := nil;             {no coordinates of where picture taken}
+  pic.fields := pic.fields +           {indicate lat/lon specifically set}
+   [pdoc_field_coorof_k, pdoc_field_coorfr_k];
   end;
 {
 ********************
